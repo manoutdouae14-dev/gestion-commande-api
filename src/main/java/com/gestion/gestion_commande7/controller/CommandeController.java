@@ -10,11 +10,15 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/commandes")
-
+@CrossOrigin(origins = "http://localhost:3000")  // ← AJOUTER CORS
 public class CommandeController {
 
     @Autowired
-    private CommandeService commandeService;
+    private final CommandeService commandeService;
+
+    public CommandeController(CommandeService commandeService) {
+        this.commandeService = commandeService;
+    }
 
     @GetMapping
     public List<Commande> getAllCommandes() {
@@ -30,6 +34,13 @@ public class CommandeController {
     public ResponseEntity<Commande> createCommande(@RequestBody Commande commande) {
         Commande savedCommande = commandeService.saveCommande(commande);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedCommande);
+    }
+
+    // ===== AJOUTER CETTE MÉTHODE =====
+    @PutMapping("/{id}")
+    public ResponseEntity<Commande> updateCommande(@PathVariable Long id, @RequestBody Commande commande) {
+        Commande updatedCommande = commandeService.updateCommande(id, commande);
+        return ResponseEntity.ok(updatedCommande);
     }
 
     @DeleteMapping("/{id}")

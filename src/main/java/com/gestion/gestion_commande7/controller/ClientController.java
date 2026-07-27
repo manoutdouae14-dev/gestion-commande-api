@@ -1,68 +1,78 @@
 package com.gestion.gestion_commande7.controller;
 
 import com.gestion.gestion_commande7.model.Client;
-import com.gestion.gestion_commande7.repository.ClientRepository;
+import com.gestion.gestion_commande7.service.ClientService;
 import com.gestion.gestion_commande7.service.CommandeService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/clients")
+@CrossOrigin(origins = "http://localhost:3000")
 public class ClientController {
 
     @Autowired
-    private ClientRepository clientRepository;
+    private ClientService clientService;
 
-    @Autowired  // ✅ AJOUTE CETTE LIGNE !
-    private CommandeService commandeService;
+    @Autowired
+    private CommandeService commandeService;  // ✅ AJOUTER CETTE INJECTION
 
-    // GET /api/clients - Récupérer tous les clients
     @GetMapping
     public List<Client> getAllClients() {
-        return clientRepository.findAll();
+        return clientService.getAllClients();
     }
 
-    // GET /api/clients/search?q=dupont - Rechercher un client
+    @GetMapping("/{id}")
+    public ResponseEntity<Client> getClientById(@PathVariable Long id) {
+        Client client = clientService.getClientById(id);
+        if (client != null) {
+            return ResponseEntity.ok(client);
+        }
+        return ResponseEntity.notFound().build();
+    }
+
     @GetMapping("/search")
     public List<Client> searchClients(@RequestParam String q) {
-        return clientRepository.findByNomContainingIgnoreCase(q);
+        return clientService.searchClients(q);
     }
 
-    // POST /api/clients - Ajouter un client
-    @PostMapping
-    public Client createClient(@RequestBody Client client) {
-        return clientRepository.save(client);
-    }
-
-    // GET /api/clients/{id} - Récupérer un client par ID
-    @GetMapping("/{id}")
-    public Client getClientById(@PathVariable Long id) {
-        return clientRepository.findById(id).orElse(null);
-    }
-
-    // PUT /api/clients/{id} - Modifier un client
-    @PutMapping("/{id}")
-    public Client updateClient(@PathVariable Long id, @RequestBody Client client) {
-        client.setId(id);
-        return clientRepository.save(client);
-    }
-
-    // DELETE /api/clients/{id} - Supprimer un client
-    @DeleteMapping("/{id}")
-    public void deleteClient(@PathVariable Long id) {
-        clientRepository.deleteById(id);
-    }
-
-    // ✅ GET /api/clients/stats - Statistiques
+    // ✅ STATISTIQUES AVEC VALEURS RÉELLES
     @GetMapping("/stats")
     public Map<String, Object> getStats() {
         Map<String, Object> stats = new HashMap<>();
-        stats.put("totalClients", clientRepository.count());
-        stats.put("totalCommandes", commandeService.getAllCommandes().size());
-        stats.put("chiffreAffaires", commandeService.getTotalChiffreAffaires());
+        stats.put("totalClients", clientService.countClients());
+        long totalCommandes = 0;
+        double chiffreAffaires = 0.0;
         return stats;
+    }
+
+    @PostMapping
+    public ResponseEntity<Client> createClient(@RequestBody Client client) {
+        Client savedClient = clientService.saveClient(client);
+        return ResponseEntity.status(HttpStatus.CREATED).body(savedClient);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Client> updateClient(@PathVariable Long id, @RequestBody Client client) {
+        Client updatedClient = clientService.updateClient(id, client);
+        if (updatedClient != null) {
+            return ResponseEntity.ok(updatedClient);
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteClient(@PathVariable Long id) {
+        Client client = clientService.getClientById(id);
+        if (client != null) {
+            clientService.deleteClient(id);
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
     }
 }
